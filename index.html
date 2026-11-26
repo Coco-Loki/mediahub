@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MediaHub">
+<meta name="theme-color" content="#101114">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MediaHub AT/DE</title>
+<style>
+:root{--bg:#101114;--panel:#1a1c21;--panel2:#24272e;--ink:#f2f2f4;--dim:#9a9ca4;--acc:#e8402f;--ok:#3fb27f;--r:14px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1{font-size:30px;margin:0;letter-spacing:-.5px}
+h2{font-size:21px;margin:28px 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px clamp(14px,3vw,32px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo b{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--acc);font-size:18px}
+.status{font-size:13px;color:var(--dim)}
+/* Tabs unten */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:rgba(16,17,20,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #2a2d34;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;max-width:150px;min-height:54px;border-radius:12px;color:var(--dim);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--ink);background:var(--panel2)}
+/* Karten */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel);border-radius:var(--r);padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:6px;position:relative;min-height:128px;width:100%}
+.card:active{transform:scale(.985)}
+.chan{display:inline-flex;align-self:flex-start;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--panel2)}
+.card .t{font-weight:600;font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .s{font-size:13px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.card .m{margin-top:auto;font-size:12.5px;color:var(--dim);white-space:nowrap}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:var(--acc);border-radius:0 0 0 var(--r)}
+.new{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;background:var(--acc);padding:2px 7px;border-radius:20px}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.row .card{flex:0 0 min(78vw,300px);scroll-snap-align:start}
+/* Senderfarben */
+.c-ORF{background:#c8102e}.c-ARD{background:#003480}.c-ZDF{background:#fa7d19;color:#111}.c-3Sat{background:#a8005a}.c-ARTE\.DE{background:#f15a22}.c-BR{background:#0063a7}.c-SWR{background:#00a5a5;color:#111}.c-NDR{background:#0c4c94}.c-WDR{background:#00345e}.c-MDR{background:#14347b}.c-PHOENIX{background:#2f6fb5}.c-KiKA{background:#5bb932;color:#111}.c-SRF{background:#af001e}
+/* Formulare */
+.search{display:flex;gap:8px;margin-top:16px}
+.search input{flex:1;height:50px;border-radius:12px;border:1px solid #30333b;background:var(--panel);padding:0 16px;font-size:17px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;background:var(--panel2);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.acc{background:var(--acc)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:20px;background:var(--panel);font-size:14px;border:1px solid #2c2f36}
+.chip.on{background:var(--ink);color:#111}
+.empty{color:var(--dim);padding:24px;background:var(--panel);border-radius:var(--r)}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:12px;padding:10px 12px}
+.li .x{flex:1}
+.li small{color:var(--dim);display:block}
+.set{background:var(--panel);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.set input[type=text],.set input[type=email],.set input[type=password],.set select{height:44px;border-radius:10px;border:1px solid #30333b;background:var(--panel2);padding:0 12px;font-size:16px;width:100%}
+.set p{margin:0;color:var(--dim);font-size:14px}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:20px;background:#3a3d45;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--ok)}.sw:checked::after{left:23px}
+.live{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.live .card{min-height:88px;justify-content:center;align-items:flex-start;font-weight:700;font-size:18px}
+/* Player */
+#pl{position:fixed;inset:0;background:#000;z-index:10;display:none;flex-direction:column}
+#pl.on{display:flex}
+#pl video{width:100%;flex:1;min-height:0;background:#000}
+.plbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#111}
+.plbar .info{flex:1 1 260px}
+.plbar .info b{display:block}
+.plbar .info span{color:var(--dim);font-size:13px}
+.pltop{display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#111}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 18px;border-radius:24px;font-weight:600;z-index:20;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.spin{color:var(--dim);padding:20px}
+@media(max-width:600px){h1{font-size:24px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo"><b>▶</b><h1>MediaHub</h1></div>
+    <span class="status" id="st"></span>
+  </div>
+  <main id="view"></main>
+</div>
+
+<nav id="tabs">
+  <button data-v="start" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Start</button>
+  <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suche</button>
+  <button data-v="favs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg>Favoriten</button>
+  <button data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 2l4 4 4-4"/></svg>Live</button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</button>
+</nav>
+
+<div id="pl">
+  <div class="pltop"><button class="btn" id="plClose">✕ Schließen</button><button class="btn" id="plAir">⇪ AirPlay / Fernseher</button></div>
+  <video id="vid" controls playsinline x-webkit-airplay="allow" preload="metadata"></video>
+  <div class="plbar">
+    <div class="info"><b id="plT"></b><span id="plS"></span></div>
+    <button class="btn" id="plFav">☆ Sendung merken</button>
+    <a class="btn" id="plWeb" href="#" target="_blank" rel="noopener">Beim Sender öffnen</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const view = $('#view'), E = MH.esc;
+let cfg = MH.localCfg();
+let current = null, cache = {};
+
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };
+const setSt = m => $('#st').textContent = m;
+const save = () => MH.saveCfg(cfg, setSt);
+
+function card(it, opt = {}) {
+  cache[it.id] = it;
+  const p = MH.progress(it.id);
+  const pct = p && p.d ? Math.min(100, p.t / p.d * 100) : 0;
+  return `<button class="card" data-id="${E(it.id)}">
+    ${opt.isNew ? '<span class="new">NEU</span>' : ''}
+    <span class="chan c-${E(it.channel).replace(/[^\w.-]/g, '')}">${E(it.channel)}</span>
+    <span class="t">${E(it.title)}</span>
+    <span class="s">${E(it.topic)}</span>
+    <span class="m">${MH.fmtDate(it.timestamp)} · ${MH.fmtDur(it.duration)}</span>
+    ${pct ? `<span class="bar" style="width:${pct.toFixed(1)}%"></span>` : ''}
+  </button>`;
+}
+const errBox = e => `<div class="empty">Das hat nicht geklappt: ${E(e.message)}. Bitte Internetverbindung prüfen und nochmal versuchen.</div>`;
+
+/* ---------- Start ---------- */
+async function vStart() {
+  const cont = MH.continueList();
+  view.innerHTML = `
+    <h2>Neu bei meinen Favoriten</h2><div id="sNew" class="spin">Lade …</div>
+    ${cont.length ? `<h2>Weiterschauen</h2><div class="row">${cont.map(c => card(c.item)).join('')}</div>` : ''}
+    <h2>Neueste Sendungen</h2>
+    <div class="chips" id="sCh">${['ORF', 'ARD', 'ZDF', '3Sat', 'ARTE.DE', 'BR', 'SRF', 'PHOENIX'].map((c, i) => `<button class="chip ${i ? '' : 'on'}" data-c="${c}">${c === 'ARTE.DE' ? 'arte' : c === '3Sat' ? '3sat' : c}</button>`).join('')}</div>
+    <div id="sLatest" class="spin">Lade …</div>`;
+  loadLatest('ORF');
+  $('#sCh').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#sCh .on')?.classList.remove('on'); b.classList.add('on'); loadLatest(b.dataset.c); };
+  const box = $('#sNew');
+  if (!cfg.favorites.length) { box.className = 'empty'; box.textContent = 'Noch keine Favoriten. Such eine Sendung und tippe auf „☆ Merken“. Neue Folgen erscheinen dann hier.'; return; }
+  const seen = MH.store.get('seen', {});
+  try {
+    const res = await Promise.all(cfg.favorites.map(f => MH.favQuery(f, 8).then(MH.filterExtras).catch(() => [])));
+    let items = [];
+    cfg.favorites.forEach((f, i) => { const since = seen[MH.favKey(f)] || (Date.now() / 1000 - 7 * 86400); res[i].forEach(it => { if (it.timestamp > since) items.push(it); }); });
+    const ids = new Set(); items = items.filter(x => !ids.has(x.id) && ids.add(x.id)).sort((a, b) => b.timestamp - a.timestamp);
+    box.className = ''; box.innerHTML = items.length ? `<div class="grid">${items.slice(0, 24).map(x => card(x, { isNew: true })).join('')}</div>` : '<div class="empty">Keine neuen Folgen seit deinem letzten Besuch.</div>';
+  } catch (e) { box.className = ''; box.innerHTML = errBox(e); }
+}
+async function loadLatest(ch) {
+  const box = $('#sLatest'); box.className = 'spin'; box.textContent = 'Lade …';
+  try { const l = MH.filterExtras(await MH.query({ channel: ch, size: 60, minDur: 600 })); box.className = ''; box.innerHTML = `<div class="grid">${l.slice(0, 30).map(x => card(x)).join('')}</div>`; }
+  catch (e) { box.className = ''; box.innerHTML = errBox(e); }
+}
+
+/* ---------- Suche ---------- */
+let sState = { text: '', channel: '' };
+function vSearch() {
+  view.innerHTML = `
+    <form class="search" id="sf"><input id="q" type="search" placeholder="Sendung, Thema, Titel …" value="${E(sState.text)}" enterkeyhint="search" autocomplete="off"><button class="btn acc">Suchen</button></form>
+    <div class="chips" id="fc"><button class="chip ${sState.channel ? '' : 'on'}" data-c="">Alle Sender</button>${MH.CHANNELS.map(c => `<button class="chip ${sState.channel === c ? 'on' : ''}" data-c="${E(c)}">${E(c)}</button>`).join('')}</div>
+    <div id="sAct"></div><div id="sRes"></div>`;
+  $('#sf').onsubmit = e => { e.preventDefault(); sState.text = $('#q').value.trim(); runSearch(); };
+  $('#fc').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#fc .on')?.classList.remove('on'); b.classList.add('on'); sState.channel = b.dataset.c; if (sState.text) runSearch(); };
+  if (sState.text) runSearch(); else $('#q').focus();
+}
+async function runSearch() {
+  const box = $('#sRes'), act = $('#sAct');
+  box.innerHTML = '<div class="spin">Suche …</div>';
+  act.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn" id="favTerm">☆ Suchbegriff „${E(sState.text)}“ merken</button></div>`;
+  $('#favTerm').onclick = () => addFav({ type: 'term', value: sState.text });
+  try {
+    const l = MH.filterExtras(await MH.query({ text: sState.text, channel: sState.channel, size: 80 }));
+    box.innerHTML = l.length ? `<p class="status">${l.length} Treffer, neueste zuerst</p><div class="grid">${l.map(x => card(x)).join('')}</div>` : '<div class="empty">Nichts gefunden. Probier einen kürzeren Begriff.</div>';
+  } catch (e) { box.innerHTML = errBox(e); }
+}
+
+/* ---------- Favoriten ---------- */
+function addFav(f) {
+  if (cfg.favorites.some(x => MH.favKey(x) === MH.favKey(f))) { toast('Ist schon gemerkt'); return; }
+  cfg.favorites.push(f); save();
+  const seen = MH.store.get('seen', {}); seen[MH.favKey(f)] = Date.now() / 1000 - 7 * 86400; MH.store.set('seen', seen);
+  toast('Gemerkt: ' + f.value);
+}
+function vFavs() {
+  const f = cfg.favorites;
+  view.innerHTML = `<h2>Meine Favoriten</h2>${f.length ? `<div class="list">${f.map((x, i) => `
+    <div class="li"><div class="x"><b>${E(x.value)}</b><small>${x.type === 'show' ? 'Sendung · ' + E(x.channel) : 'Suchbegriff'}</small></div>
+    <button class="btn" data-open="${i}">Folgen</button><button class="btn" data-del="${i}" aria-label="Entfernen">✕</button></div>`).join('')}</div>` : '<div class="empty">Noch keine Favoriten. Sendungen merkst du im Player mit „☆ Sendung merken“, Suchbegriffe in der Suche.</div>'}
+    <div id="fRes"></div>`;
+  view.onclick = async e => {
+    const d = e.target.closest('[data-del]'), o = e.target.closest('[data-open]');
+    if (d) { cfg.favorites.splice(+d.dataset.del, 1); save(); vFavs(); toast('Entfernt'); }
+    if (o) {
+      const fav = cfg.favorites[+o.dataset.open], box = $('#fRes');
+      box.innerHTML = `<h2>${E(fav.value)}</h2><div class="spin">Lade …</div>`;
+      try { const l = MH.filterExtras(await MH.favQuery(fav, 60)); box.innerHTML = `<h2>${E(fav.value)}</h2>` + (l.length ? `<div class="grid">${l.map(x => card(x)).join('')}</div>` : '<div class="empty">Derzeit keine Folgen online.</div>'); box.scrollIntoView({ behavior: 'smooth' }); }
+      catch (err) { box.innerHTML = errBox(err); }
+    }
+  };
+}
+
+/* ---------- Live ---------- */
+function vLive() {
+  view.innerHTML = `<h2>Live-TV</h2><div class="live">${MH.LIVE.map((l, i) => `<button class="card" data-live="${i}">${E(l.name)}<span class="s">${l.url ? 'Live-Stream' : 'öffnet ORF ON'}</span></button>`).join('')}</div>
+  <p class="status" style="margin-top:14px">ORF-Livestreams gibt es nur in der ORF-ON-App bzw. auf on.orf.at. Einzelne deutsche Sender zeigen manche Sendungen in Österreich nicht (Senderechte).</p>`;
+}
+
+/* ---------- Einstellungen ---------- */
+function vSettings() {
+  view.innerHTML = `
+  <h2>Tägliche E-Mail</h2>
+  <div class="set">
+    <label>Benachrichtigung per E-Mail <input type="checkbox" class="sw" id="mOn" ${cfg.mail.enabled ? 'checked' : ''}></label>
+    <p>Einmal am Tag wird geprüft, ob es neue Folgen deiner Favoriten gibt. Wenn ja, kommt eine Mail mit Links. Die Empfänger-Adresse ist aus Datenschutzgründen nicht in der App gespeichert – zum Ändern einfach Claude Bescheid sagen.</p>
+  </div>
+  <h2>Wiedergabe</h2>
+  <div class="set">
+    <label>Bildqualität <select id="qual" style="max-width:180px"><option value="hd">HD (beste)</option><option value="sd">Standard</option><option value="low">Sparsam</option></select></label>
+    <label>Hörfassungen, Gebärdensprache, Trailer anzeigen <input type="checkbox" class="sw" id="ext" ${MH.store.get('showExtras', false) ? 'checked' : ''}></label>
+  </div>
+  <h2>Abgleich mit dem Fernseher</h2>
+  <div class="set">
+    <p>Damit Favoriten und Mail-Einstellung auch am Sony-Fernseher und für die tägliche Mail gelten, braucht die App einmalig einen GitHub-Schlüssel (Anleitung in der README auf GitHub).</p>
+    <input type="password" id="tok" placeholder="GitHub-Schlüssel (github_pat_…)" value="${E(MH.store.get('token', ''))}" autocomplete="off">
+    <button class="btn" id="tokSave">Schlüssel speichern &amp; abgleichen</button>
+    <p>Fernseh-Ansicht für den Sony: in TV Bro diese Adresse öffnen:<br><b>${E(location.origin + location.pathname.replace(/index\.html$/, ''))}tv.html</b></p>
+  </div>`;
+  $('#qual').value = MH.store.get('quality', 'hd');
+  $('#qual').onchange = e => MH.store.set('quality', e.target.value);
+  $('#ext').onchange = e => MH.store.set('showExtras', e.target.checked);
+  $('#mOn').onchange = e => { cfg.mail = { enabled: e.target.checked }; save(); toast(e.target.checked ? 'Mail eingeschaltet' : 'Mail ausgeschaltet'); };
+  $('#tokSave').onclick = () => { MH.store.set('token', $('#tok').value.trim()); save(); toast('Abgleich läuft …'); };
+}
+
+/* ---------- Player ---------- */
+const vid = $('#vid');
+function play(it) {
+  current = it;
+  $('#plT').textContent = it.title; $('#plS').textContent = `${it.channel} · ${it.topic} · ${MH.fmtDate(it.timestamp)} · ${MH.fmtDur(it.duration)}`;
+  $('#plWeb').href = MH.https(it.url_website) || '#';
+  $('#plFav').style.display = it.topic ? '' : 'none';
+  $('#pl').classList.add('on');
+  vid.src = MH.videoUrl(it);
+  const p = MH.progress(it.id);
+  vid.onloadedmetadata = () => { if (p && p.t > 10) vid.currentTime = p.t - 3; };
+  vid.play().catch(() => {});
+}
+function playLive(l) {
+  if (!l.url) { location.href = l.link; return; }
+  current = null;
+  $('#plT').textContent = l.name + ' – live'; $('#plS').textContent = '';
+  $('#plWeb').href = '#'; $('#plFav').style.display = 'none';
+  $('#pl').classList.add('on'); vid.src = l.url; vid.play().catch(() => {});
+}
+let lastSave = 0;
+vid.ontimeupdate = () => { if (current && Date.now() - lastSave > 5000) { lastSave = Date.now(); MH.setProgress(current, vid.currentTime, vid.duration); } };
+vid.onerror = () => toast('Video kann nicht abgespielt werden (evtl. nicht in AT verfügbar)');
+$('#plClose').onclick = () => { if (current) MH.setProgress(current, vid.currentTime, vid.duration); vid.pause(); vid.removeAttribute('src'); vid.load(); $('#pl').classList.remove('on'); if (tab === 'start') vStart(); };
+$('#plAir').onclick = () => { if (vid.webkitShowPlaybackTargetPicker) vid.webkitShowPlaybackTargetPicker(); else toast('AirPlay gibt es nur in Safari am iPad'); };
+$('#plFav').onclick = () => current && addFav({ type: 'show', value: current.topic, channel: current.channel });
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('.card[data-id]'); if (c && cache[c.dataset.id]) { play(cache[c.dataset.id]); return; }
+  const l = e.target.closest('[data-live]'); if (l) playLive(MH.LIVE[+l.dataset.live]);
+});
+
+/* ---------- Navigation ---------- */
+let tab = 'start';
+const views = { start: vStart, search: vSearch, favs: vFavs, live: vLive, settings: vSettings };
+function go(v) {
+  if (tab === 'start' && v !== 'start') { const seen = MH.store.get('seen', {}); cfg.favorites.forEach(f => seen[MH.favKey(f)] = Date.now() / 1000); MH.store.set('seen', seen); }
+  tab = v; view.onclick = null;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  views[v](); scrollTo(0, 0);
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
+
+MH.loadCfg().then(c => { cfg = c; go('start'); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MediaHub TV</title>
+<style>
+:root{--bg:#0d0e11;--panel:#1b1d22;--ink:#f4f4f6;--dim:#a0a2aa;--acc:#e8402f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:24px/1.4 Roboto,"Segoe UI",sans-serif;overflow-x:hidden}
+.wrap{padding:36px 56px 80px}
+header{display:flex;align-items:center;gap:18px;margin-bottom:10px}
+header b{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:var(--acc);font-size:26px}
+h1{font-size:40px;margin:0}
+h2{font-size:30px;margin:36px 0 16px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:18px}
+.f{background:var(--panel);border:4px solid transparent;border-radius:18px;padding:18px 22px;color:var(--ink);font:inherit;text-align:left;outline:none;cursor:pointer}
+.f:focus{border-color:#fff;transform:scale(1.04);background:#2a2d35}
+.ep{width:390px;min-height:170px;display:flex;flex-direction:column;gap:6px}
+.ep .c{font-size:18px;font-weight:700;color:var(--acc)}
+.ep .t{font-weight:600}
+.ep .m{font-size:18px;color:var(--dim);margin-top:auto}
+.big{min-width:220px;font-size:28px;font-weight:700}
+input.f{width:640px;font-size:28px}
+.empty{color:var(--dim)}
+#pl{position:fixed;inset:0;background:#000;display:none;z-index:9}
+#pl.on{display:block}
+#pl video{width:100%;height:100%}
+#hint{position:fixed;top:24px;right:32px;background:rgba(0,0,0,.6);padding:10px 18px;border-radius:12px;font-size:20px;z-index:10;display:none}
+#pl.on~#hint{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>▶</b><h1>MediaHub</h1></header>
+  <div id="view"></div>
+</div>
+<div id="pl"><video id="vid" controls autoplay></video></div>
+<div id="hint">Zurück-Taste: Schließen</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script src="core.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), E = MH.esc, view = $('#view'), vid = $('#vid');
+let cfg, cache = {}, hls = null, current = null, stack = [];
+
+const ep = it => { cache[it.id] = it; return `<button class="f ep" data-id="${E(it.id)}"><span class="c">${E(it.channel)}</span><span class="t">${E(it.title)}</span><span class="m">${E(it.topic)} · ${MH.fmtDate(it.timestamp)} · ${MH.fmtDur(it.duration)}</span></button>`; };
+
+async function home() {
+  stack = [];
+  view.innerHTML = `
+    <h2>Neue Folgen meiner Favoriten</h2><div class="row" id="nw"><span class="empty">Lade …</span></div>
+    <h2>Favoriten</h2><div class="row">${cfg.favorites.map((f, i) => `<button class="f big" data-fav="${i}">${E(f.value)}</button>`).join('') || '<span class="empty">Favoriten legst du am iPad an.</span>'}</div>
+    <h2>Suche</h2><div class="row"><input class="f" id="q" placeholder="Suchbegriff eingeben, dann OK"></div>
+    <h2>Live</h2><div class="row">${MH.LIVE.filter(l => l.url).map(l => `<button class="f big" data-live="${E(l.name)}">${E(l.name)}</button>`).join('')}</div>`;
+  $('#q').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) list('„' + e.target.value.trim() + '“', MH.query({ text: e.target.value.trim(), size: 60 })); };
+  focusFirst();
+  const since = Date.now() / 1000 - 7 * 86400;
+  const res = await Promise.all(cfg.favorites.map(f => MH.favQuery(f, 8).then(MH.filterExtras).catch(() => [])));
+  const ids = new Set(); const items = res.flat().filter(x => x.timestamp > since && !ids.has(x.id) && ids.add(x.id)).sort((a, b) => b.timestamp - a.timestamp);
+  const nw = $('#nw'); if (nw) nw.innerHTML = items.length ? items.slice(0, 16).map(ep).join('') : '<span class="empty">Keine neuen Folgen in den letzten 7 Tagen.</span>';
+}
+
+async function list(title, promise) {
+  stack.push('list');
+  view.innerHTML = `<h2>${E(title)}</h2><div class="row" id="ls"><span class="empty">Lade …</span></div>`;
+  try { const l = MH.filterExtras(await promise); $('#ls').innerHTML = l.length ? l.map(ep).join('') : '<span class="empty">Nichts gefunden.</span>'; }
+  catch (e) { $('#ls').innerHTML = `<span class="empty">Fehler: ${E(e.message)}</span>`; }
+  focusFirst();
+}
+
+function play(url, item) {
+  current = item || null;
+  $('#pl').classList.add('on');
+  if (hls) { hls.destroy(); hls = null; }
+  if (/\.m3u8/.test(url) && window.Hls && Hls.isSupported() && !vid.canPlayType('application/vnd.apple.mpegurl')) { hls = new Hls(); hls.loadSource(url); hls.attachMedia(vid); }
+  else vid.src = url;
+  const p = item && MH.progress(item.id);
+  vid.onloadedmetadata = () => { if (p && p.t > 10) vid.currentTime = p.t - 3; };
+  vid.play().catch(() => {}); vid.focus();
+  if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+}
+function closePlayer() {
+  if (current) MH.setProgress(current, vid.currentTime, vid.duration);
+  vid.pause(); if (hls) { hls.destroy(); hls = null; } vid.removeAttribute('src'); vid.load();
+  $('#pl').classList.remove('on'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  focusFirst();
+}
+
+view.addEventListener('click', e => {
+  const b = e.target.closest('[data-id],[data-fav],[data-live]'); if (!b) return;
+  if (b.dataset.id) { const it = cache[b.dataset.id]; play(MH.videoUrl(it), it); }
+  else if (b.dataset.fav) { const f = cfg.favorites[+b.dataset.fav]; list(f.value, MH.favQuery(f, 60)); }
+  else { const l = MH.LIVE.find(x => x.name === b.dataset.live); play(l.url); }
+});
+
+/* Fernbedienung: Pfeiltasten springen zum nächsten Element in der Richtung */
+function focusFirst() { setTimeout(() => (view.querySelector('.f') || document.body).focus(), 50); }
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if ($('#pl').classList.contains('on')) {
+    if (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack') { e.preventDefault(); closePlayer(); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); }
+    else if (k === 'ArrowRight') vid.currentTime += 30;
+    else if (k === 'ArrowLeft') vid.currentTime -= 15;
+    return;
+  }
+  if ((k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') && stack.length) { e.preventDefault(); home(); return; }
+  const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  if (!dirs[k]) return;
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT' && (k === 'ArrowLeft' || k === 'ArrowRight')) return;
+  e.preventDefault();
+  const [dx, dy] = dirs[k], r0 = (a && a !== document.body ? a : view).getBoundingClientRect();
+  const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  let best = null, bd = Infinity;
+  view.querySelectorAll('.f').forEach(el => {
+    if (el === a) return;
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
+    const main = dx ? x * dx : y * dy; if (main <= 5) return;
+    const side = dx ? Math.abs(y) : Math.abs(x);
+    const d = main + side * 3; if (d < bd) { bd = d; best = el; }
+  });
+  if (best) { best.focus(); best.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+});
+let last = 0;
+vid.ontimeupdate = () => { if (current && Date.now() - last > 5000) { last = Date.now(); MH.setProgress(current, vid.currentTime, vid.duration); } };
+
+MH.loadCfg().then(c => { cfg = c; home(); });
+}
+</script>
+</body>
+</html>
